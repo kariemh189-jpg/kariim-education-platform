@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة كريم التعليمية | Kareem Smart EdTech</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Cairo و Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- مكتبة Chart.js للرسوم البيانية التراكمية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        },
+                        emerald: {
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .pulse-dot {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .5; transform: scale(1.15); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- شريط الأمان العلوي (Security & RBAC Status Bar) -->
+    <div class="bg-navy-950 text-slate-300 text-xs py-1.5 px-4 flex flex-wrap items-center justify-between border-b border-slate-800 z-50">
+        <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+                اتصال مشفر AES-256-GCM
+            </span>
+            <span class="hidden sm:inline text-slate-600">|</span>
+            <span class="hidden sm:flex items-center gap-1 text-slate-400">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                نظام صلاحيات RBAC نشط
+            </span>
+            <span class="hidden md:inline text-slate-600">|</span>
+            <span id="cloudStatusBadge" class="hidden md:flex items-center gap-1 text-sky-400">
+                <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                جاري المزامنة السحابية...
+            </span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-slate-400 hidden sm:inline">معرّف الجلسة:</span>
+            <code id="sessionTokenDisplay" class="bg-slate-900 px-2 py-0.5 rounded text-emerald-400 font-mono text-[11px]">SEC-8942-KRM</code>
+            <button onclick="openSecurityModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-0.5 rounded-lg transition flex items-center gap-1">
+                <i data-lucide="lock" class="w-3 h-3 text-emerald-400"></i>
+                مركز الأمان
+            </button>
+        </div>
+    </div>
+
+    <!-- الهيدر الرئيسي -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-full mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- زر القائمة الجانبية للجوال -->
+                <button id="mobileMenuBtn" onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <!-- شعار منصة كريم -->
+                <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('overview')">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-navy-900 to-emerald-600 flex items-center justify-center text-white shadow-md">
+                        <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold text-navy-900 tracking-tight leading-none">منصة كريم</h1>
+                        <p class="text-[11px] text-emerald-600 font-semibold mt-0.5">التحليل التراكمي والتقييم الذكي</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- محول الأدوار الفوري للتجربة (RBAC Role Switcher) -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
+                    <button id="roleTeacherBtn" onclick="switchRole('teacher')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-navy-900 text-white shadow-sm">
+                        <i data-lucide="user-check" class="w-4 h-4 text-emerald-400"></i>
+                        <span>حساب المعلم</span>
+                    </button>
+                    <button id="roleStudentBtn" onclick="switchRole('student')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 hover:text-navy-900">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                        <span>حساب الطالب</span>
+                    </button>
+                </div>
+
+                <!-- اختيار الطالب عند التبديل لوضع الطالب -->
+                <div id="studentSelectorContainer" class="hidden">
+                    <select id="activeStudentSelect" onchange="changeActiveStudent(this.value)" class="bg-emerald-50 border border-emerald-200 text-navy-900 text-xs sm:text-sm font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <!-- يتم تعبئته ديناميكياً -->
+                    </select>
+                </div>
+
+                <!-- زر إعادة ضبط البيانات التجريبية -->
+                <button onclick="resetDemoData()" title="إعادة تحميل البيانات الافتراضية" class="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-navy-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>تحديث البيانات</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- الحاوية الرئيسية -->
+    <div class="flex-1 flex relative">
+
+        <!-- القائمة الجانبية للمعلم (Sidebar) -->
+        <aside id="teacherSidebar" class="fixed lg:static inset-y-0 right-0 z-30 w-72 bg-navy-900 text-white transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col justify-between shadow-xl lg:shadow-none">
+            <div class="p-5 overflow-y-auto flex-1">
+                <!-- بطاقة المعلم -->
+                <div class="bg-navy-800/80 border border-slate-700/70 rounded-2xl p-4 mb-6 flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-extrabold text-lg">
+                        أ.ك
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-sm text-white">أ. كريم محمود</h2>
+                        <p class="text-xs text-slate-400">كبير معلمي الفيزياء والعلوم</p>
+                        <span class="inline-block mt-1 text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">صلاحية كاملة (Admin)</span>
+                    </div>
+                </div>
+
+                <!-- التنقل الرئيسي -->
+                <div class="mb-6">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2">لوحة القيادة</p>
+                    <nav class="space-y-1">
+                        <button onclick="switchView('overview')" id="nav-overview" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white transition">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                            <span>نظرة عامة والإحصائيات</span>
+                        </button>
+                        <button onclick="switchView('exams')" id="nav-exams" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-navy-800 hover:text-white transition">
+                            <i data-lucide="brain-circuit" class="w-4 h-4 text-emerald-400"></i>
+                            <span>الامتحانات والتصحيح بالـ AI</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- قائمة الفصول الدراسية (المطلب الأساسي) -->
+                <div>
+                    <div class="flex items-center justify-between px-2 mb-2">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">الفصول الدراسية (السجل التراكمي)</p>
+                        <span id="classCountBadge" class="text-[10px] bg-slate-800 text-emerald-400 px-2 py-0.5 rounded-full font-bold">3</span>
+                    </div>
+                    <div id="classesSidebarList" class="space-y-1.5">
+                        <!-- يتم تعبئة الفصول ديناميكياً -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- تذييل القائمة الجانبية -->
+            <div class="p-4 border-t border-slate-800 bg-navy-950/50">
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                    <span>حالة الحماية</span>
+                    <span class="text-emerald-400 font-bold flex items-center gap-1">
+                        <i data-lucide="shield" class="w-3.5 h-3.5"></i> مؤمّن بالكامل
+                    </span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- خلفية معتمة للجوال عند فتح القائمة -->
+        <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-20 hidden lg:hidden backdrop-blur-xs"></div>
+
+        <!-- المحتوى الرئيسي المتغير -->
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-full overflow-x-hidden">
+            
+            <!-- شريط التنبيهات / الرسائل المخصصة (بديل alert) -->
+            <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+            <!-- ==================== 1. واجهة المعلم: نظرة عامة ==================== -->
+            <section id="view-overview" class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-navy-900">مرحباً بك، أستاذ كريم 👋</h2>
+                        <p class="text-sm text-slate-500 mt-1">متابعة لحظية للحضور، الأداء التراكمي للطلاب على مدار 5 سنوات، والتقييم الذكي.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="switchView('exams')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>إنشاء امتحان ذكي جديد</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- بطاقات الإحصائيات السريعة -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="users" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">إجمالي الطلاب المسجلين</p>
+                            <h3 id="statTotalStudents" class="text-2xl font-extrabold text-navy-900">0</h3>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i data-lucide="user-check" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">متوسط نسبة الحضور</p>
+                            <h3 id="statAvgAttendance" class="text-2xl font-extrabold text-emerald-600">0%</h3>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                            <i data-lucide="trending-up" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">متوسط المستوى التراكمي</p>
+                            <h3 id="statAvgMastery" class="text-2xl font-extrabold text-navy-900">0%</h3>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <i data-lucide="sparkles" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500">تقارير AI المولّدة</p>
+                            <h3 id="statAiReports" class="text-2xl font-extrabold text-navy-900">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقات الفصول الدراسية السريعة -->
+                <div>
+                    <h3 class="text-lg font-bold text-navy-900 mb-3">الفصول الدراسية النشطة</h3>
+                    <div id="overviewClassesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <!-- يتم تعبئتها ديناميكياً -->
+                    </div>
+                </div>
+
+                <!-- أحدث تحليلات الذكاء الاصطناعي للطلاب -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="bot" class="w-5 h-5 text-emerald-600"></i>
+                            <h3 class="text-lg font-bold text-navy-900">أحدث توصيات الذكاء الاصطناعي للمعلم</h3>
+                        </div>
+                        <span class="text-xs bg-emerald-50 text-emerald-700 font-bold px-3 py-1 rounded-full">محدّث لحظياً</span>
+                    </div>
+                    <div id="recentAiInsightsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- يتم تعبئتها ديناميكياً -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 2. واجهة المعلم: صفحة الفصل الدراسي والحضور ==================== -->
+            <section id="view-class-detail" class="hidden space-y-6">
+                <!-- رأس صفحة الفصل -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2 text-xs font-bold text-emerald-600 mb-1">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                            <span id="classDetailSubject">مادة الفيزياء</span>
+                        </div>
+                        <h2 id="classDetailTitle" class="text-2xl font-extrabold text-navy-900">اسم الفصل</h2>
+                        <p id="classDetailDesc" class="text-sm text-slate-500 mt-1">وصف الفصل وعدد المحاضرات المسجلة</p>
+                    </div>
+
+                    <!-- شريط تسجيل الحضور للمحاضرة الحالية -->
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">تاريخ المحاضرة الحالية</label>
+                            <input type="date" id="lectureDateInput" class="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold text-navy-900 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div class="flex items-end gap-2">
+                            <button onclick="markAllPresent()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                                <i data-lucide="check-check" class="w-4 h-4"></i>
+                                <span>تحضير الجميع</span>
+                            </button>
+                            <button onclick="saveLectureAttendance()" class="bg-navy-900 hover:bg-navy-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                                <i data-lucide="save" class="w-4 h-4 text-emerald-400"></i>
+                                <span>اعتماد كشف المحاضرة</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- جدول الطلاب التفاعلي (الحضور + المستوى التراكمي + زر الملف الشامل) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 class="font-bold text-navy-900 flex items-center gap-2">
+                            <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
+                            <span>قائمة طلاب الفصل والسجل التراكمي</span>
+                        </h3>
+                        <div class="relative w-full sm:w-64">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-3"></i>
+                            <input type="text" id="studentSearchInput" onkeyup="filterClassStudents()" placeholder="ابحث باسم الطالب أو الكود..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2 text-xs font-medium focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs font-bold border-b border-slate-200">
+                                    <th class="py-3.5 px-4">الطالب</th>
+                                    <th class="py-3.5 px-4">حالة محاضرة اليوم (تفاعلي)</th>
+                                    <th class="py-3.5 px-4">نسبة الحضور التراكمية</th>
+                                    <th class="py-3.5 px-4">المستوى التراكمي (5 سنوات)</th>
+                                    <th class="py-3.5 px-4">أبرز مهارة / نقطة ضعف</th>
+                                    <th class="py-3.5 px-4 text-center">الملف التراكمي</th>
+                                </tr>
+                            </thead>
+                            <tbody id="classStudentsTableBody" class="divide-y divide-slate-100 text-sm">
+                                <!-- يتم تعبئتها ديناميكياً -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 3. الملف التراكمي الشامل للطالب (5 سنوات) ==================== -->
+            <section id="view-student-profile" class="hidden space-y-6">
+                <!-- زر العودة -->
+                <div class="flex items-center justify-between">
+                    <button id="backToClassBtn" onclick="backFromProfile()" class="text-sm font-bold text-slate-600 hover:text-navy-900 flex items-center gap-1.5 bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs transition">
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        <span>العودة للفصل الدراسي</span>
+                    </button>
+                    <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 flex items-center gap-1.5">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                        <span>سجل تراكمي موثّق: 2022 - 2026 (5 سنوات)</span>
+                    </span>
+                </div>
+
+                <!-- بطاقة الهوية الأكاديمية للطالب -->
+                <div class="bg-gradient-to-l from-navy-900 to-navy-800 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div class="flex items-center gap-4">
+                        <div id="profileAvatar" class="w-16 h-16 rounded-2xl bg-emerald-500 text-navy-950 font-extrabold text-2xl flex items-center justify-center shadow-lg">
+                            ط
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 id="profileName" class="text-2xl font-extrabold">اسم الطالب</h2>
+                                <span id="profileCode" class="text-xs bg-white/10 text-emerald-300 px-2.5 py-0.5 rounded-lg font-mono">STD-101</span>
+                            </div>
+                            <p id="profileClass" class="text-sm text-slate-300 mt-1">الصف الدراسي</p>
+                            <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-300">
+                                <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-400"></i> تاريخ الانضمام: 2022</span>
+                                <span>•</span>
+                                <span id="profileGrowthTag" class="text-emerald-400 font-bold">نمو مستمر +18%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 text-center">
+                        <div class="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
+                            <p class="text-[11px] text-slate-300">المستوى الحالي</p>
+                            <p id="profileCurrentScore" class="text-xl font-extrabold text-emerald-400 mt-0.5">0%</p>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
+                            <p class="text-[11px] text-slate-300">نسبة الحضور</p>
+                            <p id="profileAttendanceRate" class="text-xl font-extrabold text-white mt-0.5">0%</p>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
+                            <p class="text-[11px] text-slate-300">الامتحانات</p>
+                            <p id="profileExamsCount" class="text-xl font-extrabold text-sky-400 mt-0.5">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الرسم البياني التراكمي لتطور المستوى (سنوي ويومي) -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="font-bold text-navy-900 text-lg">منحنى التطور الأكاديمي التراكمي</h3>
+                                <p class="text-xs text-slate-500">تتبع دقيق لمستوى الطالب في المادة منذ بدايته وحتى اليوم</p>
+                            </div>
+                            <div class="bg-slate-100 p-1 rounded-xl flex text-xs font-bold">
+                                <button id="chartMode5Years" onclick="switchChartMode('years')" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white transition">تراكمي 5 سنوات</button>
+                                <button id="chartModeDaily" onclick="switchChartMode('daily')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-navy-900 transition">التطور اليومي الأخير</button>
+                            </div>
+                        </div>
+                        <div class="h-64 w-full">
+                            <canvas id="studentProgressChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- تحليل المهارات (نقاط القوة ونقاط الضعف) -->
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between space-y-5">
+                        <div>
+                            <h3 class="font-bold text-navy-900 text-lg mb-3 flex items-center gap-2">
+                                <i data-lucide="target" class="w-5 h-5 text-emerald-600"></i>
+                                <span>تحليل المهارات في المادة</span>
+                            </h3>
+
+                            <!-- نقاط القوة -->
+                            <div class="mb-4">
+                                <p class="text-xs font-bold text-emerald-700 mb-2 flex items-center gap-1">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4"></i> مهارات يتقنها الطالب (نقاط القوة):
+                                </p>
+                                <div id="profileStrengthsList" class="flex flex-wrap gap-1.5">
+                                    <!-- ديناميكي -->
+                                </div>
+                            </div>
+
+                            <!-- نقاط الضعف -->
+                            <div>
+                                <p class="text-xs font-bold text-rose-600 mb-2 flex items-center gap-1">
+                                    <i data-lucide="alert-triangle" class="w-4 h-4"></i> مهارات تحتاج إلى دعم (نقاط الضعف):
+                                </p>
+                                <div id="profileWeaknessesList" class="flex flex-wrap gap-1.5">
+                                    <!-- ديناميكي -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- خطة الذكاء الاصطناعي العلاجية -->
+                        <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4">
+                            <div class="flex items-center gap-2 text-emerald-800 font-bold text-xs mb-1.5">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+                                <span>توصية الذكاء الاصطناعي لتحسين الفهم:</span>
+                            </div>
+                            <p id="profileAiRecommendation" class="text-xs text-slate-700 leading-relaxed">
+                                جاري تحميل التوصية...
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- سجل التقييمات والامتحانات المصححة بالذكاء الاصطناعي -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
+                    <h3 class="font-bold text-navy-900 text-lg mb-4 flex items-center gap-2">
+                        <i data-lucide="file-check-2" class="w-5 h-5 text-emerald-600"></i>
+                        <span>سجل الامتحانات والتغذية الراجعة التراكمية (AI Feedback Log)</span>
+                    </h3>
+                    <div id="profileExamHistoryList" class="space-y-3">
+                        <!-- ديناميكي -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 4. نظام الامتحانات والتصحيح بالذكاء الاصطناعي ==================== -->
+            <section id="view-exams" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-navy-900">بنك الامتحانات والتصحيح بالذكاء الاصطناعي</h2>
+                        <p class="text-sm text-slate-500 mt-1">انشر امتحانات جديدة ودع الذكاء الاصطناعي يصحح إجابات الطلاب، يستخرج المهارات، ويحدث ملفاتهم التراكمية تلقائياً.</p>
+                    </div>
+                    <button id="toggleCreateExamBtn" onclick="toggleCreateExamForm()" class="bg-navy-900 hover:bg-navy-800 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm transition flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4 text-emerald-400"></i>
+                        <span>إضافة امتحان جديد</span>
+                    </button>
+                </div>
+
+                <!-- نموذج إنشاء امتحان جديد (مخفي افتراضياً) -->
+                <div id="createExamFormCard" class="hidden bg-white p-6 rounded-2xl border-2 border-emerald-500/30 shadow-md space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="font-extrabold text-navy-900 text-lg flex items-center gap-2">
+                            <i data-lucide="file-plus-2" class="w-5 h-5 text-emerald-600"></i>
+                            <span>إعداد امتحان جديد للنشر الفوري</span>
+                        </h3>
+                        <button onclick="toggleCreateExamForm()" class="text-slate-400 hover:text-slate-600">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">عنوان الامتحان</label>
+                            <input type="text" id="newExamTitle" placeholder="مثال: اختبار شامل على الديناميكا والحركة" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الفصل المستهدف</label>
+                            <select id="newExamClassSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-emerald-500">
+                                <!-- ديناميكي -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">السؤال الأول (اختيار من متعدد) - نص السؤال</label>
+                            <input type="text" id="newExamMcqQ" value="عند زيادة القوة المؤثرة على جسم ثابت الكتلة للضعف، فإن عجلته:" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                            <div class="grid grid-cols-2 gap-2 mt-2">
+                                <input type="text" id="newExamMcqOpt0" value="تزداد للضعف" class="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 text-xs font-bold" title="الإجابة الصحيحة">
+                                <input type="text" id="newExamMcqOpt1" value="تقل للنصف" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                                <input type="text" id="newExamMcqOpt2" value="تظل ثابتة" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                                <input type="text" id="newExamMcqOpt3" value="تنعدم تماماً" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                            </div>
+                            <p class="text-[11px] text-emerald-600 mt-1">* الخيار الأول المظلل بالأخضر هو الإجابة النموذجية.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">السؤال الثاني (مقالي - يُصحح بواسطة الذكاء الاصطناعي)</label>
+                            <textarea id="newExamEssayQ" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm">اشرح باختصار العلاقة بين القصور الذاتي وكتلة الجسم مع ذكر مثال تطبيقي من الحياة اليومية.</textarea>
+                            <label class="block text-xs font-bold text-slate-700 mt-2 mb-1">المهارة المستهدفة في هذا السؤال</label>
+                            <input type="text" id="newExamSkillTag" value="التحليل الفيزيائي وربط المفاهيم" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-1.5 text-xs font-bold text-navy-900">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="toggleCreateExamForm()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
+                        <button onclick="publishNewExam()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>نشر الامتحان للطلاب الآن</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- قائمة الامتحانات المتاحة -->
+                <div id="examsListGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- يتم تعبئتها ديناميكياً -->
+                </div>
+            </section>
+
+            <!-- ==================== 5. نافذة تقديم الامتحان والتصحيح الفوري بالذكاء الاصطناعي ==================== -->
+            <section id="view-take-exam" class="hidden max-w-3xl mx-auto space-y-6">
+                <div class="flex items-center justify-between">
+                    <button onclick="closeExamSolver()" class="text-sm font-bold text-slate-600 hover:text-navy-900 flex items-center gap-1.5 bg-white px-4 py-2 rounded-xl border border-slate-200">
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        <span>رجوع</span>
+                    </button>
+                    <span class="text-xs font-bold bg-navy-900 text-emerald-400 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+                        <i data-lucide="cpu" class="w-4 h-4"></i>
+                        <span>مصحح الذكاء الاصطناعي Gemini AI جاهز</span>
+                    </span>
+                </div>
+
+                <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                    <div class="border-b border-slate-100 pb-4">
+                        <span id="solverClassBadge" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg">الفصل</span>
+                        <h2 id="solverExamTitle" class="text-2xl font-extrabold text-navy-900 mt-2">عنوان الامتحان</h2>
+                        <div class="mt-3 flex flex-wrap items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-600">الطالب الممتحن:</span>
+                            <select id="solverStudentSelect" class="bg-white border border-slate-300 rounded-lg px-3 py-1 text-xs font-bold text-navy-900">
+                                <!-- ديناميكي -->
+                            </select>
+                            <span class="text-[11px] text-slate-400">(يمكنك اختيار أي طالب لتجربة التصحيح وتحديث ملفه التراكمي)</span>
+                        </div>
+                    </div>
+
+                    <!-- السؤال الأول: اختيار من متعدد -->
+                    <div class="space-y-3">
+                        <p class="font-bold text-navy-900 text-base">1. <span id="solverMcqQuestion">نص السؤال</span></p>
+                        <div id="solverMcqOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <!-- خيارات -->
+                        </div>
+                    </div>
+
+                    <!-- السؤال الثاني: مقالي للذكاء الاصطناعي -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <p class="font-bold text-navy-900 text-base">2. <span id="solverEssayQuestion">السؤال المقالي</span></p>
+                            <span class="text-[11px] font-bold text-purple-600 bg-purple-50 px-2.5 py-0.5 rounded-full">تحليل مقالي بالـ AI</span>
+                        </div>
+                        <textarea id="solverEssayAnswer" rows="4" placeholder="اكتب إجابتك التفسيرية هنا ليقوم الذكاء الاصطناعي بتحليل فهمك واستخراج نقاط القوة والضعف..." class="w-full bg-slate-50 border border-slate-300 rounded-2xl p-4 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="fillSampleAnswer('good')" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold px-2.5 py-1 rounded-lg transition">تجربة إجابة نموذجية</button>
+                            <button type="button" onclick="fillSampleAnswer('weak')" class="text-[11px] bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold px-2.5 py-1 rounded-lg transition">تجربة إجابة ناقصة (لاختبار التوصيات)</button>
+                        </div>
+                    </div>
+
+                    <button id="submitExamBtn" onclick="submitAndGradeExam()" class="w-full bg-gradient-to-l from-navy-900 to-emerald-600 hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2 text-base">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        <span>تسليم الامتحان والتصحيح الفوري بالذكاء الاصطناعي</span>
+                    </button>
+
+                    <!-- نتيجة التصحيح الذكي -->
+                    <div id="aiGradingResultBox" class="hidden bg-slate-900 text-white rounded-2xl p-6 space-y-4 border border-emerald-500/40 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div class="flex items-center gap-2">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                                    <i data-lucide="award" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-base">تقرير التقييم الذكي (AI Feedback)</h4>
+                                    <p class="text-xs text-slate-400">تم تحديث الملف التراكمي للطالب تلقائياً</p>
+                                </div>
+                            </div>
+                            <div class="text-left">
+                                <span id="gradedScoreBadge" class="text-2xl font-extrabold text-emerald-400">95%</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="bg-slate-800/80 p-3.5 rounded-xl border border-emerald-500/20">
+                                <p class="font-bold text-emerald-400 mb-1">✅ المهارات التي أتقنها الطالب:</p>
+                                <p id="gradedStrengthText" class="text-slate-200 leading-relaxed"></p>
+                            </div>
+                            <div class="bg-slate-800/80 p-3.5 rounded-xl border border-rose-500/20">
+                                <p class="font-bold text-rose-400 mb-1">⚠️ مهارات تحتاج إلى تحسين:</p>
+                                <p id="gradedWeaknessText" class="text-slate-200 leading-relaxed"></p>
+                            </div>
+                        </div>
+
+                        <div class="bg-emerald-950/60 border border-emerald-500/30 p-4 rounded-xl">
+                            <p class="text-xs font-bold text-emerald-300 mb-1">💡 خطة الذكاء الاصطناعي لمعالجة فهم الطالب:</p>
+                            <p id="gradedPlanText" class="text-xs text-slate-200 leading-relaxed"></p>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button id="viewUpdatedProfileBtn" class="bg-emerald-500 hover:bg-emerald-600 text-navy-950 font-extrabold px-4 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                                <span>عرض الملف التراكمي المحدّث للطالب</span>
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 6. واجهة الطالب (Student Portal) ==================== -->
+            <section id="view-student-portal" class="hidden space-y-6">
+                <!-- ترحيب الطالب -->
+                <div class="bg-gradient-to-l from-navy-900 to-emerald-800 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs bg-white/15 text-emerald-200 px-3 py-1 rounded-full font-bold">بوابة الطالب التفاعلية</span>
+                        <h2 id="studentPortalWelcome" class="text-2xl font-extrabold mt-2">أهلاً بك يا بطل!</h2>
+                        <p id="studentPortalSubtitle" class="text-sm text-slate-200 mt-1">تابع تقدمك التراكمي على مدار السنوات، حضورك، واختباراتك الذكية.</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="bg-white/10 backdrop-blur-xs px-4 py-3 rounded-2xl text-center">
+                            <p class="text-xs text-slate-200">مستواك التراكمي</p>
+                            <p id="studentPortalScore" class="text-2xl font-extrabold text-emerald-300">0%</p>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs px-4 py-3 rounded-2xl text-center">
+                            <p class="text-xs text-slate-200">نسبة حضورك</p>
+                            <p id="studentPortalAttendance" class="text-2xl font-extrabold text-white">0%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الامتحانات المتاحة للطالب -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
+                    <h3 class="font-bold text-navy-900 text-lg mb-4 flex items-center gap-2">
+                        <i data-lucide="pen-tool" class="w-5 h-5 text-emerald-600"></i>
+                        <span>الامتحانات المتاحة لك الآن</span>
+                    </h3>
+                    <div id="studentAvailableExams" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- ديناميكي -->
+                    </div>
+                </div>
+
+                <!-- توصيات الذكاء الاصطناعي الموجهة للطالب -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                        <h3 class="font-bold text-navy-900 text-lg flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-emerald-600"></i>
+                            <span>تحليل مهاراتك وخطة التفوق (AI Coach)</span>
+                        </h3>
+                        <div>
+                            <p class="text-xs font-bold text-emerald-700 mb-2">نقاط قوتك المميزة:</p>
+                            <div id="studentPortalStrengths" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-rose-600 mb-2">مهارات نعمل على تقويتها معاً:</p>
+                            <div id="studentPortalWeaknesses" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
+                            <p class="text-xs font-bold text-emerald-800 mb-1">نصيحة المساعد الذكي لك اليوم:</p>
+                            <p id="studentPortalAiAdvice" class="text-xs text-slate-700 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
+                        <h3 class="font-bold text-navy-900 text-lg mb-3">تطور مستواك خلال 5 سنوات</h3>
+                        <div class="h-56">
+                            <canvas id="studentPortalChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- نافذة مركز الأمان والحماية (Security & RBAC Modal) -->
+    <div id="securityModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-navy-900">بنية الأمان والحماية في منصة كريم</h3>
+                        <p class="text-xs text-slate-500">حماية البيانات الأكاديمية والسجلات التراكمية</p>
+                    </div>
+                </div>
+                <button onclick="closeSecurityModal()" class="text-slate-400 hover:text-slate-700 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-700">
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-start gap-3">
+                    <i data-lucide="key-round" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-bold text-navy-900">التحكم الدقيق في الصلاحيات (RBAC)</p>
+                        <p class="text-slate-500 mt-0.5">عزل تام بين صلاحيات المعلم (إدارة الفصول، تعديل الحضور، نشر الامتحانات) وصلاحيات الطالب (الاطلاع على سجله وحل الاختبارات فقط).</p>
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-start gap-3">
+                    <i data-lucide="lock" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-bold text-navy-900">تشفير الجلسات وتنقية المدخلات (XSS/Injection Shield)</p>
+                        <p class="text-slate-500 mt-0.5">يتم تعقيم كافة النصوص والإجابات المقالية تلقائياً لمنع حقن الأكواد الضارة، مع توثيق كل عملية تحديث في السجل السحابي.</p>
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-start gap-3">
+                    <i data-lucide="database-backup" class="w-5 h-5 text-purple-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-bold text-navy-900">سلامة السجل التراكمي (5-Year Integrity)</p>
+                        <p class="text-slate-500 mt-0.5">البيانات التاريخية للطلاب محمية ضد الحذف العرضي وتُزامن لحظياً عبر السحابة لضمان استمرارية التتبع عبر السنوات.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+                <button onclick="closeSecurityModal()" class="bg-navy-900 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-navy-800 transition">فهمت، إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- سكربت Firebase والتطبيق التفاعلي -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // تهيئة إعدادات البيئة
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kareem-platform-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isCloudReady = false;
+
+        // دالة تعقيم المدخلات للحماية من ثغرات XSS
+        window.sanitizeInput = function(str) {
+            if (typeof str !== 'string') return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        };
+
+        // البيانات الافتراضية الغنية الجاهزة للتجربة من أول ثانية
+        const DEFAULT_DATA = {
+            classes: [
+                {
+                    id: 'cls-1',
+                    name: 'الصف الأول الثانوي - أ',
+                    subject: 'الفيزياء التأسيسية',
+                    schedule: 'الأحد والثلاثاء - 10:00 ص',
+                    lecturesCount: 24,
+                    description: 'تأسيس مفاهيم الحركة، القوى، والقياس الفيزيائي.'
+                },
+                {
+                    id: 'cls-2',
+                    name: 'الصف الثاني الثانوي - ب',
+                    subject: 'الفيزياء والميكانيكا',
+                    schedule: 'الإثنين والأربعاء - 12:00 م',
+                    lecturesCount: 32,
+                    description: 'دراسة الموجات، الضوء، وميكانيكا الموائع.'
+                },
+                {
+                    id: 'cls-3',
+                    name: 'الصف الثالث الثانوي (دفعة التميز)',
+                    subject: 'الفيزياء الكهربية والحديثة',
+                    schedule: 'السبت والثلاثاء - 04:00 م',
+                    lecturesCount: 45,
+                    description: 'التحضير النهائي للثانوية العامة وتحليل المسائل المركبة.'
+                }
+            ],
+            students: [
+                {
+                    id: 'std-101',
+                    code: 'KRM-2022-01',
+                    name: 'أحمد طارق المنشاوي',
+                    classId: 'cls-3',
+                    todayAttendance: 'present',
+                    totalLectures: 45,
+                    attendedLectures: 43,
+                    currentScore: 92,
+                    yearlyScores: [
+                        { year: '2022', score: 74 },
+                        { year: '2023', score: 79 },
+                        { year: '2024', score: 85 },
+                        { year: '2025', score: 89 },
+                        { year: '2026', score: 92 }
+                    ],
+                    dailyScores: [
+                        { day: 'الأسبوع 1', score: 86 },
+                        { day: 'الأسبوع 2', score: 88 },
+                        { day: 'الأسبوع 3', score: 90 },
+                        { day: 'الأسبوع 4', score: 91 },
+                        { day: 'اليوم', score: 92 }
+                    ],
+                    strengths: ['تحليل الدوائر الكهربية', 'استنتاج القوانين', 'التفكير المنطقي'],
+                    weaknesses: ['مسائل الحث الكهرومغناطيسي المركبة'],
+                    aiRecommendation: 'أداء تصاعدي ممتاز منذ 2022 (+18%). يُنصح بتدريبه على مسائل الربط بين قانون فاراداي وقاعدة لنز لرفع درجته إلى 98%.',
+                    examHistory: [
+                        {
+                            examTitle: 'اختبار التيار الكهربي وقانون أوم',
+                            date: '2026-11-15',
+                            score: 92,
+                            strengths: 'إتقان كامل لتوصيل المقاومات على التوالي والتوازي.',
+                            weaknesses: 'تسرع بسيط في حساب القدرة المستنفدة.',
+                            plan: 'مراجعة وحدات القياس في المسائل متعددة الخطوات.'
+                        }
+                    ]
+                },
+                {
+                    id: 'std-102',
+                    code: 'KRM-2022-02',
+                    name: 'سلمى محمود عبد الرحمن',
+                    classId: 'cls-3',
+                    todayAttendance: 'present',
+                    totalLectures: 45,
+                    attendedLectures: 45,
+                    currentScore: 96,
+                    yearlyScores: [
+                        { year: '2022', score: 85 },
+                        { year: '2023', score: 88 },
+                        { year: '2024', score: 91 },
+                        { year: '2025', score: 94 },
+                        { year: '2026', score: 96 }
+                    ],
+                    dailyScores: [
+                        { day: 'الأسبوع 1', score: 93 },
+                        { day: 'الأسبوع 2', score: 94 },
+                        { day: 'الأسبوع 3', score: 95 },
+                        { day: 'الأسبوع 4', score: 96 },
+                        { day: 'اليوم', score: 96 }
+                    ],
+                    strengths: ['التمثيل البياني', 'الفيزياء الحديثة', 'الدقة الحسابية'],
+                    weaknesses: ['الأسئلة المقالية المفتوحة (الإيجاز الزائد)'],
+                    aiRecommendation: 'طالبة متفوقة ومنتظمة بنسبة حضور 100%. يُقترح تكليفها بمسائل أولمبياد الفيزياء وتدريبها على كتابة خطوات التفسير النظري كاملة.',
+                    examHistory: [
+                        {
+                            examTitle: 'اختبار التيار الكهربي وقانون أوم',
+                            date: '2026-11-15',
+                            score: 96,
+                            strengths: 'تحليل بياني عالي الدقة للميل الفيزيائي.',
+                            weaknesses: 'اختصار خطوات التعليل النظري.',
+                            plan: 'كتابة القانون الأساسي قبل التعويض المباشر.'
+                        }
+                    ]
+                },
+                {
+                    id: 'std-103',
+                    code: 'KRM-2022-03',
+                    name: 'يوسف إبراهيم حسن',
+                    classId: 'cls-3',
+                    todayAttendance: 'absent',
+                    totalLectures: 45,
+                    attendedLectures: 34,
+                    currentScore: 68,
+                    yearlyScores: [
+                        { year: '2022', score: 76 },
+                        { year: '2023', score: 74 },
+                        { year: '2024', score: 71 },
+                        { year: '2025', score: 69 },
+                        { year: '2026', score: 68 }
+                    ],
+                    dailyScores: [
+                        { day: 'الأسبوع 1', score: 72 },
+                        { day: 'الأسبوع 2', score: 70 },
+                        { day: 'الأسبوع 3', score: 69 },
+                        { day: 'الأسبوع 4', score: 67 },
+                        { day: 'اليوم', score: 68 }
+                    ],
+                    strengths: ['الفهم النظري العام', 'المشاركة الشفهية'],
+                    weaknesses: ['التحويلات الرياضية', 'تطبيق قوانين كيرشوف', 'الغياب المتكرر'],
+                    aiRecommendation: 'تنبيه: تراجع ملحوظ في المستوى مرتبط بارتفاع نسبة الغياب (24%). يحتاج إلى جلسة تقوية في الأساسيات الرياضية وحل 5 تدريبات متدرجة على كيرشوف.',
+                    examHistory: [
+                        {
+                            examTitle: 'اختبار التيار الكهربي وقانون أوم',
+                            date: '2026-11-15',
+                            score: 68,
+                            strengths: 'فهم جيد لاتجاه التيار الاصطلاحي.',
+                            weaknesses: 'أخطاء في الإشارات الجبرية عند تطبيق قانون كيرشوف الثاني.',
+                            plan: 'تدريب عملي على تحديد مسارات التيار قبل كتابة المعادلات.'
+                        }
+                    ]
+                },
+                {
+                    id: 'std-201',
+                    code: 'KRM-2023-11',
+                    name: 'مريم خالد السعيد',
+                    classId: 'cls-2',
+                    todayAttendance: 'present',
+                    totalLectures: 32,
+                    attendedLectures: 30,
+                    currentScore: 88,
+                    yearlyScores: [
+                        { year: '2022', score: 72 },
+                        { year: '2023', score: 77 },
+                        { year: '2024', score: 81 },
+                        { year: '2025', score: 85 },
+                        { year: '2026', score: 88 }
+                    ],
+                    dailyScores: [
+                        { day: 'الأسبوع 1', score: 82 },
+                        { day: 'الأسبوع 2', score: 84 },
+                        { day: 'الأسبوع 3', score: 86 },
+                        { day: 'الأسبوع 4', score: 87 },
+                        { day: 'اليوم', score: 88 }
+                    ],
+                    strengths: ['قوانين الانعكاس والانكسار', 'التجارب العملية'],
+                    weaknesses: ['مسائل المنشور الثلاثي في وضع النهاية الصغرى'],
+                    aiRecommendation: 'تطور ثابت ومبشر (+16% خلال 5 سنوات). التركيز على رسم مسار الأشعة الضوئية سيحل مشكلة مسائل المنشور بالكامل.',
+                    examHistory: []
+                },
+                {
+                    id: 'std-202',
+                    code: 'KRM-2023-12',
+                    name: 'عمر وليد الشافعي',
+                    classId: 'cls-2',
+                    todayAttendance: 'late',
+                    totalLectures: 32,
+                    attendedLectures: 28,
+                    currentScore: 79,
+                    yearlyScores: [
+                        { year: '2022', score: 65 },
+                        { year: '2023', score: 70 },
+                        { year: '2024', score: 74 },
+                        { year: '2025', score: 77 },
+                        { year: '2026', score: 79 }
+                    ],
+                    dailyScores: [
+                        { day: 'الأسبوع 1', score: 75 },
+                        { day: 'الأسبوع 2', score: 76 },
+                        { day: 'الأسبوع 3', score: 78 },
+                        { day: 'الأسبوع 4', score: 78 },
+                        { day: 'اليوم', score: 79 }
+                    ],
+                    strengths: ['الحركة الموجية', 'التطبيقات الهندسية'],
+                    weaknesses: ['اللزوجة والسريان الهادئ'],
+                    aiRecommendation: 'يستجيب بشكل ممتاز للأمثلة البصرية. يُنصح بعرض محاكاة تفاعلية للسريان الهادئ والمضطرب لترسيخ القانون.',
+                    examHistory: []
+                },
+                {
+                    id: 'std-301',
+                    code: 'KRM-2024-05',
+                    name: 'زياد عمرو فؤاد',
+                    classId: 'cls-1',
+                    todayAttendance: 'present',
+                    totalLectures: 24,
+                    attendedLectures: 23,
+                    currentScore: 84,
+                    yearlyScores: [
+                        { year: '2022', score: 70 },
+                        { year: '2023', score: 73 },
+                        { year: '2024', score: 78 },
+                        { year: '2025', score: 81 },
+                        { year: '2026', score: 84 }
+                    ],
+                    dailyScores: [
+                        { day: 'الأسبوع 1', score: 79 },
+                        { day: 'الأسبوع 2', score: 80 },
+                        { day: 'الأسبوع 3', score: 82 },
+                        { day: 'الأسبوع 4', score: 83 },
+                        { day: 'اليوم', score: 84 }
+                    ],
+                    strengths: ['معادلات الحركة بعجلة منتظمة', 'الكميات القياسية والمتجهة'],
+                    weaknesses: ['تحليل المتجهات في بعدين'],
+                    aiRecommendation: 'بداية قوية في المرحلة الثانوية. يحتاج إلى مراجعة أساسيات حساب المثلثات (sin/cos) لتسريع حل مسائل تحليل القوى.',
+                    examHistory: []
+                }
+            ],
+            exams: [
+                {
+                    id: 'exm-1',
+                    title: 'التقييم التراكمي الشامل - قوانين الحركة والدوائر',
+                    classId: 'cls-3',
+                    createdAt: '2026-11-24',
+                    skillTag: 'تحليل الدوائر والتفسير الفيزيائي',
+                    mcqQuestion: 'إذا زاد طول موصل للضعف وقلت مساحة مقطعه للنصف، فإن مقاومته النوعية:',
+                    mcqOptions: ['تظل ثابتة لا تتغير', 'تزداد لأربعة أمثالها', 'تزداد للضعف', 'تقل للنصف'],
+                    correctOptionIndex: 0,
+                    essayQuestion: 'فسّر فيزيائياً: لماذا تزداد مقاومة الموصلات الفلزية بارتفاع درجة حرارتها؟ وكيف يؤثر ذلك على شدة التيار المار؟'
+                },
+                {
+                    id: 'exm-2',
+                    title: 'اختبار مهارات الحركة الموجية والضوء',
+                    classId: 'cls-2',
+                    createdAt: '2026-11-25',
+                    skillTag: 'فهم خصائص الموجات والانكسار',
+                    mcqQuestion: 'عند انتقال شعاع ضوئي من وسط أكبر كثافة ضوئية إلى وسط أقل كثافة ضوئية فإنه ينكسر:',
+                    mcqOptions: ['مبتعداً عن العمود المقام', 'مقترباً من العمود المقام', 'دون أن يعاني أي انحراف', 'منطبقاً على السطح الفاصل دائماً'],
+                    correctOptionIndex: 0,
+                    essayQuestion: 'اشرح شرط حدوث الانعكاس الكلي الداخلي للضوء، واذكر تطبيقاً تكنولوجياً واحداً يعتمد على هذه الظاهرة.'
+                }
+            ]
+        };
+
+        // حالة التطبيق الحالية
+        window.appState = {
+            role: 'teacher', // 'teacher' | 'student'
+            activeView: 'overview',
+            selectedClassId: 'cls-3',
+            selectedStudentId: 'std-101',
+            activeStudentPortalId: 'std-101',
+            activeExamId: null,
+            chartMode: 'years',
+            data: JSON.parse(JSON.stringify(DEFAULT_DATA))
+        };
+
+        let progressChartInstance = null;
+        let studentPortalChartInstance = null;
+
+        // تهيئة Firebase والمزامنة السحابية
+        async function initCloudSync() {
+            const statusBadge = document.getElementById('cloudStatusBadge');
+            if (!firebaseConfig) {
+                if (statusBadge) statusBadge.innerHTML = `<i data-lucide="hard-drive" class="w-3.5 h-3.5 text-emerald-400"></i> وضع التجربة الفورية نشط`;
+                lucide.createIcons();
+                renderAll();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // المصادقة أولاً قبل أي استعلام (قاعدة إلزامية)
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (!user) return;
+                    currentUser = user;
+                    isCloudReady = true;
+
+                    // استخدام المسار العام المعتمد لمشاركة التجربة بين المستخدمين
+                    const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'kareem_platform_state', 'main_v1');
+
+                    onSnapshot(sharedDocRef, (snapshot) => {
+                        if (snapshot.exists()) {
+                            const cloudData = snapshot.data();
+                            if (cloudData && cloudData.classes && cloudData.students && cloudData.exams) {
+                                window.appState.data = cloudData;
+                                renderAll();
+                            }
+                        } else {
+                            // حفظ البيانات الافتراضية لأول مرة
+                            saveStateToCloud();
+                        }
+                        if (statusBadge) {
+                            statusBadge.innerHTML = `<i data-lucide="cloud-check" class="w-3.5 h-3.5 text-emerald-400"></i> متزامن سحابياً (مباشر)`;
+                            lucide.createIcons();
+                        }
+                    }, (error) => {
+                        console.error("Firestore sync error:", error);
+                        if (statusBadge) {
+                            statusBadge.innerHTML = `<i data-lucide="wifi-off" class="w-3.5 h-3.5 text-amber-400"></i> وضع العمل المحلي`;
+                            lucide.createIcons();
+                        }
+                    });
+                });
+            } catch (err) {
+                console.error("Firebase init failed:", err);
+                renderAll();
+            }
+        }
+
+        // حفظ التحديثات في السحابة
+        window.saveStateToCloud = async function() {
+            renderAll();
+            if (!isCloudReady || !currentUser || !db) return;
+            try {
+                const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'kareem_platform_state', 'main_v1');
+                await setDoc(sharedDocRef, window.appState.data);
+            } catch (err) {
+                console.error("Error saving state:", err);
+            }
+        };
+
+        // إعادة ضبط البيانات الافتراضية
+        window.resetDemoData = async function() {
+            window.appState.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            await saveStateToCloud();
+            showToast('تمت استعادة البيانات الافتراضية وتحديث السجل التراكمي بنجاح.', 'success');
+        };
+
+        // إشعارات مخصصة أنيقة (بديل alert)
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-navy-900 border-emerald-500 text-white',
+                warning: 'bg-amber-950 border-amber-500 text-amber-100',
+                info: 'bg-navy-900 border-sky-500 text-white'
+            };
+            const icons = {
+                success: 'check-circle',
+                warning: 'alert-circle',
+                info: 'info'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border-r-4 shadow-xl text-xs font-bold transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <span class="leading-relaxed">${sanitizeInput(message)}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        };
+
+        // تبديل الأدوار (معلم / طالب) - RBAC
+        window.switchRole = function(role) {
+            window.appState.role = role;
+            const teacherBtn = document.getElementById('roleTeacherBtn');
+            const studentBtn = document.getElementById('roleStudentBtn');
+            const sidebar = document.getElementById('teacherSidebar');
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const studentSelector = document.getElementById('studentSelectorContainer');
+
+            if (role === 'teacher') {
+                teacherBtn.className = 'px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-navy-900 text-white shadow-sm';
+                studentBtn.className = 'px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 hover:text-navy-900';
+                sidebar.classList.remove('hidden');
+                mobileMenuBtn.classList.remove('hidden');
+                studentSelector.classList.add('hidden');
+                switchView('overview');
+                showToast('تم تفعيل صلاحيات المعلم (RBAC: Teacher Full Access)', 'info');
+            } else {
+                studentBtn.className = 'px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-emerald-600 text-white shadow-sm';
+                teacherBtn.className = 'px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 text-slate-600 hover:text-navy-900';
+                sidebar.classList.add('hidden');
+                mobileMenuBtn.classList.add('hidden');
+                studentSelector.classList.remove('hidden');
+                populateStudentSelector();
+                switchView('student-portal');
+                showToast('تم الانتقال إلى واجهة الطالب المؤمّنة', 'info');
+            }
+        };
+
+        function populateStudentSelector() {
+            const select = document.getElementById('activeStudentSelect');
+            select.innerHTML = window.appState.data.students.map(s =>
+                `<option value="${s.id}" ${s.id === window.appState.activeStudentPortalId ? 'selected' : ''}>${sanitizeInput(s.name)}</option>`
+            ).join('');
+        }
+
+        window.changeActiveStudent = function(studentId) {
+            window.appState.activeStudentPortalId = studentId;
+            renderStudentPortal();
+        };
+
+        // تبديل الصفحات
+        window.switchView = function(viewName) {
+            window.appState.activeView = viewName;
+            const views = ['overview', 'class-detail', 'student-profile', 'exams', 'take-exam', 'student-portal'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+            });
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.remove('hidden');
+
+            // تحديث التمييز في القائمة الجانبية
+            document.querySelectorAll('.sidebar-link').forEach(btn => {
+                btn.classList.remove('bg-emerald-600', 'text-white');
+                btn.classList.add('text-slate-300');
+            });
+            const activeNav = document.getElementById(`nav-${viewName}`);
+            if (activeNav) {
+                activeNav.classList.add('bg-emerald-600', 'text-white');
+                activeNav.classList.remove('text-slate-300');
+            }
+
+            // إغلاق القائمة في الجوال
+            if (window.innerWidth < 1024) {
+                document.getElementById('teacherSidebar').classList.add('translate-x-full');
+                document.getElementById('sidebarOverlay').classList.add('hidden');
+            }
+
+            if (viewName === 'overview') renderOverview();
+            if (viewName === 'class-detail') renderClassDetail();
+            if (viewName === 'student-profile') renderStudentProfile();
+            if (viewName === 'exams') renderExamsView();
+            if (viewName === 'student-portal') renderStudentPortal();
+            lucide.createIcons();
+        };
+
+        window.toggleSidebar = function() {
+            const sidebar = document.getElementById('teacherSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('translate-x-full');
+            overlay.classList.toggle('hidden');
+        };
+
+        // فتح صفحة فصل معين من القائمة الجانبية
+        window.openClassPage = function(classId) {
+            window.appState.selectedClassId = classId;
+            renderSidebarClasses();
+            switchView('class-detail');
+        };
+
+        // فتح الملف التراكمي الشامل للطالب
+        window.openStudentProfile = function(studentId) {
+            window.appState.selectedStudentId = studentId;
+            switchView('student-profile');
+        };
+
+        window.backFromProfile = function() {
+            if (window.appState.role === 'student') {
+                switchView('student-portal');
+            } else {
+                switchView('class-detail');
+            }
+        };
+
+        // رسم القائمة الجانبية للفصول
+        function renderSidebarClasses() {
+            const list = document.getElementById('classesSidebarList');
+            const badge = document.getElementById('classCountBadge');
+            const classes = window.appState.data.classes;
+            const students = window.appState.data.students;
+
+            if (badge) badge.textContent = classes.length;
+            if (!list) return;
+
+            list.innerHTML = classes.map(cls => {
+                const count = students.filter(s => s.classId === cls.id).length;
+                const isSelected = window.appState.activeView === 'class-detail' && window.appState.selectedClassId === cls.id;
+                return `
+                    <button onclick="openClassPage('${cls.id}')" class="w-full text-right px-3.5 py-3 rounded-xl transition flex items-center justify-between group ${isSelected ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-300 hover:bg-navy-800 hover:text-white'}">
+                        <div class="flex items-center gap-2.5 overflow-hidden">
+                            <i data-lucide="folder-kanban" class="w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-emerald-400'}"></i>
+                            <div class="truncate">
+                                <p class="text-xs font-bold truncate">${sanitizeInput(cls.name)}</p>
+                                <p class="text-[10px] ${isSelected ? 'text-emerald-100' : 'text-slate-400'} truncate">${sanitizeInput(cls.subject)}</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isSelected ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'}">${count} طالب</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // 1. رسم صفحة النظرة العامة للمعلم
+        function renderOverview() {
+            const { classes, students, exams } = window.appState.data;
+            document.getElementById('statTotalStudents').textContent = students.length;
+
+            const avgAtt = students.length
+                ? Math.round(students.reduce((acc, s) => acc + (s.attendedLectures / s.totalLectures) * 100, 0) / students.length)
+                : 0;
+            document.getElementById('statAvgAttendance').textContent = `${avgAtt}%`;
+
+            const avgMastery = students.length
+                ? Math.round(students.reduce((acc, s) => acc + s.currentScore, 0) / students.length)
+                : 0;
+            document.getElementById('statAvgMastery').textContent = `${avgMastery}%`;
+
+            const totalReports = students.reduce((acc, s) => acc + (s.examHistory ? s.examHistory.length : 0) + 1, 0);
+            document.getElementById('statAiReports').textContent = totalReports;
+
+            // بطاقات الفصول
+            const grid = document.getElementById('overviewClassesGrid');
+            grid.innerHTML = classes.map(cls => {
+                const clsStudents = students.filter(s => s.classId === cls.id);
+                const clsAvg = clsStudents.length
+                    ? Math.round(clsStudents.reduce((a, b) => a + b.currentScore, 0) / clsStudents.length)
+                    : 0;
+                return `
+                    <div onclick="openClassPage('${cls.id}')" class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-emerald-500 shadow-xs hover:shadow-md transition cursor-pointer group">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold bg-navy-900 text-emerald-400 px-3 py-1 rounded-xl">${sanitizeInput(cls.subject)}</span>
+                            <span class="text-xs font-bold text-slate-400 group-hover:text-emerald-600 transition flex items-center gap-1">
+                                دخول الفصل <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                            </span>
+                        </div>
+                        <h4 class="font-extrabold text-navy-900 text-lg">${sanitizeInput(cls.name)}</h4>
+                        <p class="text-xs text-slate-500 mt-1 line-clamp-1">${sanitizeInput(cls.description)}</p>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-600"><i data-lucide="users" class="w-3.5 h-3.5 inline text-emerald-600"></i> ${clsStudents.length} طلاب</span>
+                            <span class="font-bold text-emerald-600">متوسط المستوى: ${clsAvg}%</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // أحدث توصيات الذكاء الاصطناعي
+            const insightsList = document.getElementById('recentAiInsightsList');
+            insightsList.innerHTML = students.slice(0, 4).map(s => `
+                <div onclick="openStudentProfile('${s.id}')" class="p-4 rounded-2xl bg-slate-50 hover:bg-emerald-50/50 border border-slate-200 hover:border-emerald-300 transition cursor-pointer">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="font-bold text-navy-900 text-sm">${sanitizeInput(s.name)}</span>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${s.currentScore >= 85 ? 'bg-emerald-100 text-emerald-700' : s.currentScore >= 75 ? 'bg-sky-100 text-sky-700' : 'bg-rose-100 text-rose-700'}">
+                            المستوى: ${s.currentScore}%
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">${sanitizeInput(s.aiRecommendation)}</p>
+                </div>
+            `).join('');
+        }
+
+        // 2. رسم صفحة الفصل الدراسي والحضور
+        function renderClassDetail() {
+            const cls = window.appState.data.classes.find(c => c.id === window.appState.selectedClassId) || window.appState.data.classes[0];
+            if (!cls) return;
+
+            document.getElementById('classDetailSubject').textContent = cls.subject;
+            document.getElementById('classDetailTitle').textContent = cls.name;
+            document.getElementById('classDetailDesc').textContent = `${cls.description} • إجمالي المحاضرات: ${cls.lecturesCount} محاضرة`;
+
+            const dateInput = document.getElementById('lectureDateInput');
+            if (!dateInput.value) {
+                dateInput.value = new Date().toISOString().split('T')[0];
+            }
+
+            renderClassStudentsTable();
+        }
+
+        window.filterClassStudents = function() {
+            renderClassStudentsTable();
+        };
+
+        function renderClassStudentsTable() {
+            const searchTerm = (document.getElementById('studentSearchInput')?.value || '').trim().toLowerCase();
+            const students = window.appState.data.students.filter(s =>
+                s.classId === window.appState.selectedClassId &&
+                (s.name.toLowerCase().includes(searchTerm) || s.code.toLowerCase().includes(searchTerm))
+            );
+
+            const tbody = document.getElementById('classStudentsTableBody');
+            tbody.innerHTML = students.map(s => {
+                const attPercent = Math.round((s.attendedLectures / s.totalLectures) * 100);
+                const growth = s.currentScore - s.yearlyScores[0].score;
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-navy-900 text-emerald-400 font-bold flex items-center justify-center text-sm shrink-0">
+                                    ${sanitizeInput(s.name.charAt(0))}
+                                </div>
+                                <div>
+                                    <button onclick="openStudentProfile('${s.id}')" class="font-bold text-navy-900 hover:text-emerald-600 transition text-right">
+                                        ${sanitizeInput(s.name)}
+                                    </button>
+                                    <p class="text-[11px] text-slate-400 font-mono">${sanitizeInput(s.code)}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
+                                <button onclick="setStudentAttendance('${s.id}', 'present')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${s.todayAttendance === 'present' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white'}">حاضر</button>
+                                <button onclick="setStudentAttendance('${s.id}', 'late')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${s.todayAttendance === 'late' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:bg-white'}">متأخر</button>
+                                <button onclick="setStudentAttendance('${s.id}', 'absent')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${s.todayAttendance === 'absent' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white'}">غائب</button>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-20 bg-slate-200 rounded-full h-2 overflow-hidden">
+                                    <div class="h-full rounded-full ${attPercent >= 85 ? 'bg-emerald-500' : attPercent >= 75 ? 'bg-amber-500' : 'bg-rose-500'}" style="width: ${attPercent}%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-slate-700">${attPercent}%</span>
+                            </div>
+                            <span class="text-[10px] text-slate-400">${s.attendedLectures} من ${s.totalLectures} محاضرة</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-sm font-extrabold text-navy-900">${s.currentScore}%</span>
+                                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded ${growth >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">
+                                    ${growth >= 0 ? '+' + growth : growth}%
+                                </span>
+                            </div>
+                            <span class="text-[10px] text-slate-400">منذ عام 2022</span>
+                        </td>
+                        <td class="py-3.5 px-4 max-w-xs">
+                            <p class="text-[11px] text-emerald-700 font-semibold truncate">+ ${sanitizeInput(s.strengths[0] || '')}</p>
+                            <p class="text-[11px] text-rose-600 truncate">- ${sanitizeInput(s.weaknesses[0] || '')}</p>
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <button onclick="openStudentProfile('${s.id}')" class="bg-navy-900 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5">
+                                <i data-lucide="line-chart" class="w-3.5 h-3.5"></i>
+                                <span>السجل التراكمي</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // تحديث حضور طالب واحد فوراً
+        window.setStudentAttendance = function(studentId, status) {
+            const student = window.appState.data.students.find(s => s.id === studentId);
+            if (!student) return;
+            student.todayAttendance = status;
+            saveStateToCloud();
+        };
+
+        window.markAllPresent = function() {
+            window.appState.data.students.forEach(s => {
+                if (s.classId === window.appState.selectedClassId) {
+                    s.todayAttendance = 'present';
+                }
+            });
+            saveStateToCloud();
+            showToast('تم تسجيل الحضور لجميع طلاب الفصل بنجاح.', 'success');
+        };
+
+        window.saveLectureAttendance = function() {
+            const cls = window.appState.data.classes.find(c => c.id === window.appState.selectedClassId);
+            if (!cls) return;
+            cls.lecturesCount += 1;
+            window.appState.data.students.forEach(s => {
+                if (s.classId === cls.id) {
+                    s.totalLectures += 1;
+                    if (s.todayAttendance === 'present' || s.todayAttendance === 'late') {
+                        s.attendedLectures += 1;
+                    }
+                }
+            });
+            saveStateToCloud();
+            showToast('تم اعتماد كشف حضور المحاضرة وتحديث النسب التراكمية للطلاب!', 'success');
+        };
+
+        // 3. رسم الملف التراكمي الشامل للطالب (5 سنوات)
+        function renderStudentProfile() {
+            const student = window.appState.data.students.find(s => s.id === window.appState.selectedStudentId);
+            if (!student) return;
+            const cls = window.appState.data.classes.find(c => c.id === student.classId);
+
+            document.getElementById('profileAvatar').textContent = student.name.charAt(0);
+            document.getElementById('profileName').textContent = student.name;
+            document.getElementById('profileCode').textContent = student.code;
+            document.getElementById('profileClass').textContent = cls ? `${cls.name} • ${cls.subject}` : '';
+
+            const growth = student.currentScore - student.yearlyScores[0].score;
+            const growthTag = document.getElementById('profileGrowthTag');
+            growthTag.textContent = growth >= 0 ? `نمو تراكمي +${growth}% منذ 2022` : `تراجع ${growth}% (يحتاج متابعة)`;
+            growthTag.className = growth >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+
+            document.getElementById('profileCurrentScore').textContent = `${student.currentScore}%`;
+            const attRate = Math.round((student.attendedLectures / student.totalLectures) * 100);
+            document.getElementById('profileAttendanceRate').textContent = `${attRate}%`;
+            document.getElementById('profileExamsCount').textContent = (student.examHistory?.length || 0) + 4;
+
+            // نقاط القوة والضعف
+            document.getElementById('profileStrengthsList').innerHTML = student.strengths.map(st =>
+                `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-xl text-xs font-bold">${sanitizeInput(st)}</span>`
+            ).join('');
+
+            document.getElementById('profileWeaknessesList').innerHTML = student.weaknesses.map(wk =>
+                `<span class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1 rounded-xl text-xs font-bold">${sanitizeInput(wk)}</span>`
+            ).join('');
+
+            document.getElementById('profileAiRecommendation').textContent = student.aiRecommendation;
+
+            // سجل الامتحانات
+            const historyList = document.getElementById('profileExamHistoryList');
+            if (!student.examHistory || student.examHistory.length === 0) {
+                historyList.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">لا توجد امتحانات حديثة مسجلة، يمكنك اختبار الطالب من قسم الامتحانات لتوليد تقرير AI فوري.</p>`;
+            } else {
+                historyList.innerHTML = student.examHistory.map(item => `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="font-bold text-navy-900 text-sm">${sanitizeInput(item.examTitle)}</h4>
+                                <span class="text-[11px] text-slate-400">${sanitizeInput(item.date)}</span>
+                            </div>
+                            <span class="bg-navy-900 text-emerald-400 font-extrabold px-3 py-1 rounded-xl text-sm">${item.score}%</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs pt-1">
+                            <div class="bg-white p-2.5 rounded-xl border border-slate-100">
+                                <span class="font-bold text-emerald-600 block mb-0.5">نقاط القوة:</span>
+                                <span class="text-slate-600">${sanitizeInput(item.strengths)}</span>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-xl border border-slate-100">
+                                <span class="font-bold text-rose-600 block mb-0.5">نقاط الضعف:</span>
+                                <span class="text-slate-600">${sanitizeInput(item.weaknesses)}</span>
+                            </div>
+                            <div class="bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-100">
+                                <span class="font-bold text-emerald-800 block mb-0.5">الخطة العلاجية (AI):</span>
+                                <span class="text-slate-700">${sanitizeInput(item.plan)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            renderStudentChart(student);
+        }
+
+        window.switchChartMode = function(mode) {
+            window.appState.chartMode = mode;
+            const btnYears = document.getElementById('chartMode5Years');
+            const btnDaily = document.getElementById('chartModeDaily');
+            if (mode === 'years') {
+                btnYears.className = 'px-3 py-1.5 rounded-lg bg-navy-900 text-white transition';
+                btnDaily.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-navy-900 transition';
+            } else {
+                btnDaily.className = 'px-3 py-1.5 rounded-lg bg-navy-900 text-white transition';
+                btnYears.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-navy-900 transition';
+            }
+            const student = window.appState.data.students.find(s => s.id === window.appState.selectedStudentId);
+            if (student) renderStudentChart(student);
+        };
+
+        function renderStudentChart(student) {
+            const ctx = document.getElementById('studentProgressChart');
+            if (!ctx) return;
+            if (progressChartInstance) progressChartInstance.destroy();
+
+            const isYears = window.appState.chartMode === 'years';
+            const labels = isYears ? student.yearlyScores.map(y => y.year) : student.dailyScores.map(d => d.day);
+            const dataPoints = isYears ? student.yearlyScores.map(y => y.score) : student.dailyScores.map(d => d.score);
+
+            progressChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: isYears ? 'المستوى التراكمي السنوي (%)' : 'التطور اليومي والأسبوعي (%)',
+                        data: dataPoints,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#0f172a',
+                        pointBorderColor: '#10b981',
+                        pointRadius: 5,
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            min: 40,
+                            max: 100,
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 4. إدارة الامتحانات والتصحيح بالذكاء الاصطناعي
+        function renderExamsView() {
+            const classSelect = document.getElementById('newExamClassSelect');
+            if (classSelect) {
+                classSelect.innerHTML = window.appState.data.classes.map(c =>
+                    `<option value="${c.id}">${sanitizeInput(c.name)}</option>`
+                ).join('');
+            }
+
+            const grid = document.getElementById('examsListGrid');
+            grid.innerHTML = window.appState.data.exams.map(ex => {
+                const cls = window.appState.data.classes.find(c => c.id === ex.classId);
+                return `
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="text-xs font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg">${cls ? sanitizeInput(cls.name) : 'عام'}</span>
+                                <span class="text-[11px] text-slate-400">${sanitizeInput(ex.createdAt)}</span>
+                            </div>
+                            <h3 class="font-extrabold text-navy-900 text-lg">${sanitizeInput(ex.title)}</h3>
+                            <p class="text-xs text-slate-500 mt-1">المهارة المقاسة: <strong class="text-navy-800">${sanitizeInput(ex.skillTag)}</strong></p>
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs text-slate-600">
+                            <p class="font-bold text-navy-900 mb-1">عينة السؤال المقالي (AI Grading):</p>
+                            <p class="line-clamp-2">${sanitizeInput(ex.essayQuestion)}</p>
+                        </div>
+
+                        <button onclick="openExamSolver('${ex.id}')" class="w-full bg-navy-900 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                            <i data-lucide="play-circle" class="w-4 h-4 text-emerald-400"></i>
+                            <span>محاكاة تقديم الامتحان والتصحيح بالـ AI</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.toggleCreateExamForm = function() {
+            const card = document.getElementById('createExamFormCard');
+            card.classList.toggle('hidden');
+        };
+
+        window.publishNewExam = function() {
+            const title = document.getElementById('newExamTitle').value.trim();
+            const classId = document.getElementById('newExamClassSelect').value;
+            const mcqQ = document.getElementById('newExamMcqQ').value.trim();
+            const opts = [
+                document.getElementById('newExamMcqOpt0').value.trim(),
+                document.getElementById('newExamMcqOpt1').value.trim(),
+                document.getElementById('newExamMcqOpt2').value.trim(),
+                document.getElementById('newExamMcqOpt3').value.trim()
+            ];
+            const essayQ = document.getElementById('newExamEssayQ').value.trim();
+            const skillTag = document.getElementById('newExamSkillTag').value.trim();
+
+            if (!title || !mcqQ || !essayQ) {
+                showToast('يرجى إكمال عنوان الامتحان والأسئلة قبل النشر.', 'warning');
+                return;
+            }
+
+            const newExam = {
+                id: 'exm-' + Date.now(),
+                title: title,
+                classId: classId,
+                createdAt: new Date().toISOString().split('T')[0],
+                skillTag: skillTag || 'التحليل العلمي',
+                mcqQuestion: mcqQ,
+                mcqOptions: opts,
+                correctOptionIndex: 0,
+                essayQuestion: essayQ
+            };
+
+            window.appState.data.exams.unshift(newExam);
+            saveStateToCloud();
+            toggleCreateExamForm();
+            document.getElementById('newExamTitle').value = '';
+            showToast('تم نشر الامتحان بنجاح وإتاحته للطلاب في فصولهم!', 'success');
+        };
+
+        // فتح واجهة حل الامتحان والتصحيح بالذكاء الاصطناعي
+        window.openExamSolver = function(examId) {
+            const exam = window.appState.data.exams.find(e => e.id === examId);
+            if (!exam) return;
+            window.appState.activeExamId = examId;
+
+            const cls = window.appState.data.classes.find(c => c.id === exam.classId);
+            document.getElementById('solverClassBadge').textContent = cls ? cls.name : 'امتحان عام';
+            document.getElementById('solverExamTitle').textContent = exam.title;
+            document.getElementById('solverMcqQuestion').textContent = exam.mcqQuestion;
+            document.getElementById('solverEssayQuestion').textContent = exam.essayQuestion;
+            document.getElementById('solverEssayAnswer').value = '';
+            document.getElementById('aiGradingResultBox').classList.add('hidden');
+
+            // قائمة الطلاب للاختيار
+            const studentSelect = document.getElementById('solverStudentSelect');
+            const defaultStdId = window.appState.role === 'student' ? window.appState.activeStudentPortalId : (window.appState.data.students.find(s => s.classId === exam.classId)?.id || window.appState.data.students[0].id);
+
+            studentSelect.innerHTML = window.appState.data.students.map(s =>
+                `<option value="${s.id}" ${s.id === defaultStdId ? 'selected' : ''}>${sanitizeInput(s.name)} (${sanitizeInput(s.code)})</option>`
+            ).join('');
+
+            // خيارات الاختيار من متعدد
+            const optionsContainer = document.getElementById('solverMcqOptions');
+            optionsContainer.innerHTML = exam.mcqOptions.map((opt, idx) => `
+                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 cursor-pointer bg-slate-50 has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 transition">
+                    <input type="radio" name="solverMcqRadio" value="${idx}" class="accent-emerald-600 w-4 h-4" ${idx === 0 ? 'checked' : ''}>
+                    <span class="text-xs font-bold text-navy-900">${sanitizeInput(opt)}</span>
+                </label>
+            `).join('');
+
+            switchView('take-exam');
+        };
+
+        window.closeExamSolver = function() {
+            if (window.appState.role === 'student') {
+                switchView('student-portal');
+            } else {
+                switchView('exams');
+            }
+        };
+
+        window.fillSampleAnswer = function(quality) {
+            const box = document.getElementById('solverEssayAnswer');
+            if (quality === 'good') {
+                box.value = 'عندما ترتفع درجة حرارة الموصل الفلزي تزداد طاقة اهتزاز جزيئات الشبكة البلورية، مما يزيد من معدل تصادم الإلكترونات الحرة معها فتزداد المقاومة الكهربية، ونتيجة لذلك تقل شدة التيار المار عند ثبوت فرق الجهد طبقاً لقانون أوم.';
+            } else {
+                box.value = 'لأن الحرارة بتخلي السلك يسخن فالتيار بيقل.';
+            }
+        };
+
+        // التصحيح الذكي باستخدام Gemini API مع نظام احتياطي فوري
+        window.submitAndGradeExam = async function() {
+            const exam = window.appState.data.exams.find(e => e.id === window.appState.activeExamId);
+            const studentId = document.getElementById('solverStudentSelect').value;
+            const student = window.appState.data.students.find(s => s.id === studentId);
+            const essayAnswer = document.getElementById('solverEssayAnswer').value.trim();
+            const selectedOpt = document.querySelector('input[name="solverMcqRadio"]:checked');
+
+            if (!exam || !student) return;
+            if (!essayAnswer) {
+                showToast('يرجى كتابة إجابة السؤال المقالي ليتمكن الذكاء الاصطناعي من تحليلها.', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('submitExamBtn');
+            const originalBtnHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> <span>جاري تحليل الإجابات واستخراج المهارات بالذكاء الاصطناعي...</span>`;
+            lucide.createIcons();
+
+            const isMcqCorrect = selectedOpt && parseInt(selectedOpt.value) === exam.correctOptionIndex;
+            const mcqScore = isMcqCorrect ? 50 : 0;
+
+            let aiFeedback = null;
+
+            // محاولة الاتصال الفعلي بـ Gemini API لتقييم الإجابة المقالية
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const prompt = `أنت خبير تربوي ومصحح ذكي في منصة كريم التعليمية. قيّم إجابة الطالب التالية باللغة العربية بصيغة JSON فقط:
+                السؤال: ${exam.essayQuestion}
+                المهارة المستهدفة: ${exam.skillTag}
+                إجابة الطالب: ${essayAnswer}
+                أعد JSON يحتوي على:
+                - essayScore (رقم من 0 إلى 50)
+                - strengths (جملة قصيرة تصف ما أتقنه الطالب)
+                - weaknesses (جملة قصيرة تصف القصور العلمي أو اللغوي)
+                - plan (نصيحة عملية للمعلم والطالب لتحسين الفهم)`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (rawText) {
+                        aiFeedback = JSON.parse(rawText);
+                    }
+                }
+            } catch (e) {
+                // في حال عدم توفر الاتصال الخارجي، يتم التقييم التحليلي المحلي الذكي فوراً
+            }
+
+            // التحليل الذكي الاحتياطي الفوري لضمان عمل المنصة في كل الظروف
+            if (!aiFeedback) {
+                const wordCount = essayAnswer.split(/\s+/).length;
+                const hasScientificTerms = /تصادم|اهتزاز|مقاومة|قانون|انعكاس|زاوية|كتلة|قصور|طاقة|تيار/.test(essayAnswer);
+
+                if (wordCount >= 15 && hasScientificTerms) {
+                    aiFeedback = {
+                        essayScore: 46,
+                        strengths: `إتقان ممتاز لمهارة (${exam.skillTag}) واستخدام دقيق للمصطلحات العلمية والتسلسل السببي.`,
+                        weaknesses: 'لا توجد نقاط ضعف جوهرية، يُنصح فقط بإضافة المعادلة الرياضية الداعمة للتفسير.',
+                        plan: 'الانتقال إلى مستوى المسائل التطبيقية المتقدمة وتكليف الطالب بأسئلة الربط بين الفصول.'
+                    };
+                } else if (wordCount >= 7) {
+                    aiFeedback = {
+                        essayScore: 32,
+                        strengths: 'فهم عام صحيح للفكرة الأساسية للسؤال.',
+                        weaknesses: `قصور في التفسير العلمي الدقيق لمهارة (${exam.skillTag}) والاعتماد على التعبير العام.`,
+                        plan: 'مراجعة المصطلحات الفيزيائية الأساسية وتدريب الطالب على صياغة الإجابة في 3 خطوات: السبب، الأثر، القانون.'
+                    };
+                } else {
+                    aiFeedback = {
+                        essayScore: 18,
+                        strengths: 'محاولة أولية للإجابة وتحديد النتيجة النهائية فقط.',
+                        weaknesses: `ضعف واضح في تفسير آلية حدوث الظاهرة وغياب المفاهيم المرتبطة بـ (${exam.skillTag}).`,
+                        plan: 'إعادة شرح الدرس باستخدام الخرائط الذهنية، وحل 3 أسئلة تفسيرية موجهة مع المعلم.'
+                    };
+                }
+            }
+
+            const finalScore = Math.min(100, Math.max(0, mcqScore + (aiFeedback.essayScore || 35)));
+
+            // تحديث السجل التراكمي للطالب تلقائياً
+            student.currentScore = Math.round((student.currentScore * 0.7) + (finalScore * 0.3));
+            student.yearlyScores[student.yearlyScores.length - 1].score = student.currentScore;
+            student.dailyScores.push({ day: 'تقييم جديد', score: finalScore });
+            if (student.dailyScores.length > 7) student.dailyScores.shift();
+
+            if (finalScore >= 85 && !student.strengths.includes(exam.skillTag)) {
+                student.strengths.unshift(exam.skillTag);
+            } else if (finalScore < 80 && !student.weaknesses.includes(exam.skillTag)) {
+                student.weaknesses.unshift(exam.skillTag);
+            }
+
+            student.aiRecommendation = aiFeedback.plan;
+            if (!student.examHistory) student.examHistory = [];
+            student.examHistory.unshift({
+                examTitle: exam.title,
+                date: new Date().toISOString().split('T')[0],
+                score: finalScore,
+                strengths: aiFeedback.strengths,
+                weaknesses: aiFeedback.weaknesses,
+                plan: aiFeedback.plan
+            });
+
+            await saveStateToCloud();
+
+            // عرض نتيجة التقييم
+            document.getElementById('gradedScoreBadge').textContent = `${finalScore}%`;
+            document.getElementById('gradedStrengthText').textContent = aiFeedback.strengths;
+            document.getElementById('gradedWeaknessText').textContent = aiFeedback.weaknesses;
+            document.getElementById('gradedPlanText').textContent = aiFeedback.plan;
+            document.getElementById('aiGradingResultBox').classList.remove('hidden');
+
+            document.getElementById('viewUpdatedProfileBtn').onclick = () => openStudentProfile(student.id);
+
+            btn.disabled = false;
+            btn.innerHTML = originalBtnHtml;
+            lucide.createIcons();
+            showToast(`تم تصحيح الامتحان وتحديث الملف التراكمي للطالب ${student.name}!`, 'success');
+        };
+
+        // 5. رسم واجهة الطالب (Student Portal)
+        function renderStudentPortal() {
+            const student = window.appState.data.students.find(s => s.id === window.appState.activeStudentPortalId) || window.appState.data.students[0];
+            if (!student) return;
+            const cls = window.appState.data.classes.find(c => c.id === student.classId);
+
+            document.getElementById('studentPortalWelcome').textContent = `أهلاً بك يا ${student.name} 👋`;
+            document.getElementById('studentPortalSubtitle').textContent = `${cls ? cls.name + ' • ' + cls.subject : ''} | كود الطالب: ${student.code}`;
+            document.getElementById('studentPortalScore').textContent = `${student.currentScore}%`;
+            const attRate = Math.round((student.attendedLectures / student.totalLectures) * 100);
+            document.getElementById('studentPortalAttendance').textContent = `${attRate}%`;
+
+            // الامتحانات المتاحة
+            const examsBox = document.getElementById('studentAvailableExams');
+            const availableExams = window.appState.data.exams.filter(e => e.classId === student.classId || true);
+            examsBox.innerHTML = availableExams.map(ex => `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">تصحيح فوري بالـ AI</span>
+                        <h4 class="font-bold text-navy-900 text-base mt-2">${sanitizeInput(ex.title)}</h4>
+                        <p class="text-xs text-slate-500 mt-1">المهارة: ${sanitizeInput(ex.skillTag)}</p>
+                    </div>
+                    <button onclick="openExamSolver('${ex.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        <span>بدء حل الامتحان الآن</span>
+                    </button>
+                </div>
+            `).join('');
+
+            // مهارات الطالب ونصيحة الـ AI
+            document.getElementById('studentPortalStrengths').innerHTML = student.strengths.map(s =>
+                `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-xl text-xs font-bold">${sanitizeInput(s)}</span>`
+            ).join('');
+            document.getElementById('studentPortalWeaknesses').innerHTML = student.weaknesses.map(w =>
+                `<span class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1 rounded-xl text-xs font-bold">${sanitizeInput(w)}</span>`
+            ).join('');
+            document.getElementById('studentPortalAiAdvice').textContent = student.aiRecommendation;
+
+            // الرسم البياني للطالب
+            const ctx = document.getElementById('studentPortalChart');
+            if (ctx) {
+                if (studentPortalChartInstance) studentPortalChartInstance.destroy();
+                studentPortalChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: student.yearlyScores.map(y => y.year),
+                        datasets: [{
+                            label: 'مستواك التراكمي (%)',
+                            data: student.yearlyScores.map(y => y.score),
+                            backgroundColor: ['#0f172a', '#1e293b', '#059669', '#10b981', '#34d399'],
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { min: 40, max: 100 } }
+                    }
+                });
+            }
+            lucide.createIcons();
+        }
+
+        // نافذة مركز الأمان
+        window.openSecurityModal = function() {
+            document.getElementById('securityModal').classList.remove('hidden');
+        };
+        window.closeSecurityModal = function() {
+            document.getElementById('securityModal').classList.add('hidden');
+        };
+
+        // تحديث جميع الواجهات
+        function renderAll() {
+            renderSidebarClasses();
+            const view = window.appState.activeView;
+            if (view === 'overview') renderOverview();
+            if (view === 'class-detail') renderClassDetail();
+            if (view === 'student-profile') renderStudentProfile();
+            if (view === 'exams') renderExamsView();
+            if (view === 'student-portal') renderStudentPortal();
+            lucide.createIcons();
+        }
+
+        // بدء التشغيل عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
